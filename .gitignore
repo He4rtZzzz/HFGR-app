@@ -2,6 +2,7 @@ node_modules/
 dist/
 .pytest_cache/
 .tsupgrader/
+.publish-staging/
 .env
 .env.*
 !.env.example
