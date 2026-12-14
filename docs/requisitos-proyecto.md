@@ -50,13 +50,13 @@ La meta empresarial de reducir las devoluciones a menos del 1 % mensual tambien 
 
 ## Datos y operacion inicial
 
-- El estado de `backend/data/` es local e ignorado por Git; debe inspeccionarse en cada ejecucion y no suponerse en un clon. Este documento no garantiza que una instalacion tenga anotaciones, videos o modelos. Un candidato experimental no equivale a checkpoint validado y nunca habilita la simulacion normal.
+- El estado de `backend/data/` es local e ignorado por Git; debe inspeccionarse en cada ejecucion y no suponerse en un clon. Este documento no garantiza que una instalacion tenga anotaciones, videos o modelos. El candidato experimental se usa solo en la vista experimental y nunca habilita la simulacion normal.
 - Cada defecto visible en cada imagen de entrenamiento debe tener una caja y una de las siete categorias. Las etiquetas de carpeta no localizan defectos.
 - Separar entrenamiento, validacion y prueba por pieza original; mantener juntos los cuadros/imagenes de una misma pieza para evitar fuga entre particiones.
 - No generar, descargar ni etiquetar imagenes ficticias para aparentar un modelo entrenado.
 - Cada clip debe mostrar una sola pieza suficientemente visible; puede tener varios defectos. El tracker debe asociar detecciones del mismo defecto entre cuadros y mostrar cajas sincronizadas durante la reproduccion.
 - Se necesita variedad de piezas, artesanos, horarios y condiciones de iluminacion para reducir sesgos.
-- Sin cajas reales no se entrena ni se muestran detecciones. El modo normal requiere un checkpoint con validacion independiente. Si las cajas existen pero no permiten un holdout fiable, solo con aprobacion explicita puede entrenarse un candidato sin validacion para la vista experimental; este no habilita la simulacion normal ni demuestra precision.
+- Sin cajas reales no se entrena ni se muestran detecciones. El modo normal requiere un checkpoint con validacion independiente. Si las cajas existen pero no permiten un holdout fiable, solo con aprobacion explicita puede entrenarse un candidato para la vista experimental; este no calcula metricas ni habilita la simulacion normal.
 
 ## Decisiones de implementacion aprobadas
 

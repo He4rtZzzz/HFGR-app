@@ -29,7 +29,9 @@ python -m venv backend\.venv
 
 ## Videos, anotaciones y detector
 
-La API sirve los videos originales desde `backend\data\videos\good\` y `backend\data\videos\defective\`. Debe haber exactamente un video compatible en cada carpeta. Con la API encendida, `/inspeccion` permite reproducirlos como vista previa incluso si no hay un modelo validado. Si existe un candidato experimental, se puede probar desde una accion separada, claramente advertida y no persistente. Para reemplazar el clip defectuoso, coloca un solo archivo `.mp4`, `.mov`, `.avi`, `.mkv` o `.webm` en `backend\data\videos\defective\`; archiva el anterior fuera de la carpeta activa, no lo elimines.
+La API sirve los videos originales desde `backend\data\videos\good\` y `backend\data\videos\defective\`. Debe haber exactamente un video compatible en cada carpeta. En `/inspeccion`, «Probar candidato» no guarda resultados; «Analizar y guardar · experimental» guarda los hallazgos del clip defectuoso y su evidencia para revision humana. Cada ejecucion crea nuevos registros; el control `good` nunca se guarda. Para reemplazar el clip defectuoso, coloca un solo archivo `.mp4`, `.mov`, `.avi`, `.mkv` o `.webm` en `backend\data\videos\defective\`; archiva el anterior fuera de la carpeta activa, no lo elimines.
+
+En `/revisiones`, selecciona un hallazgo y observa su caja sobre la imagen de evidencia. Elige la decision y, cuando corresponda, la categoria final; despues pulsa «Guardar revision». El estado y la fecha se actualizan en `/historial`, desde donde tambien puedes abrir cada hallazgo con «Revisar». La cola tiene desplazamiento propio para facilitar la seleccion cuando hay muchos registros.
 
 Las carpetas `backend\data\images\good\` y `backend\data\images\defective\` solo clasifican la imagen completa; no indican la ubicacion ni el tipo de cada defecto. Por eso el detector necesita anotaciones COCO dibujadas por una persona antes del entrenamiento.
 
@@ -60,7 +62,7 @@ El entrenamiento activa precision mixta automaticamente cuando CUDA esta disponi
 .\backend\.venv\Scripts\python.exe backend\scripts\annotate_coco.py --data-dir backend\data --video-only --video-interval-ms 1000 --unreviewed-only
 ```
 
-El archivo COCO queda en `backend\data\annotations\instances.json`; si ya existe, el script conserva un respaldo antes de actualizarlo. No dibujes cajas para defectos dudosos: anota solo lo que se vea claramente. Para habilitar la simulacion normal, cada categoria debe contar con datos suficientes para una evaluacion independiente; si no es posible, no afirmes que el modelo esta validado ni anotes datos inventados.
+El archivo COCO queda en `backend\data\annotations\instances.json`; si ya existe, el script conserva un respaldo antes de actualizarlo. No dibujes cajas para defectos dudosos: anota solo lo que se vea claramente. La simulacion normal requiere datos suficientes para una evaluacion independiente por categoria; no anotes datos inventados.
 
 4. Entrena y valida el detector local. Por defecto utiliza solo cuadros de los dos videos de la simulacion, separando el entrenamiento y la validacion por tiempo en el segundo 5. Las fotos externas del dataset se conservan, pero no se mezclan en este modo:
 
@@ -76,9 +78,9 @@ Si las cajas reales ya cubren las siete categorias pero no se puede formar una v
 .\backend\.venv\Scripts\python.exe backend\scripts\train_detector.py --data-dir backend\data --annotations backend\data\annotations\instances.json --training-scope video --experimental-no-validation --epochs 20
 ```
 
-Este modo ajusta un candidato con todos los cuadros seleccionados, no calcula metricas de validacion y nunca reemplaza `detector.pt`. Solo se puede probar desde «Probar candidato (experimental)»; puede dar falsos positivos y no habilita la simulacion normal ni debe describirse como modelo validado. En un clon sin los datos locales y el candidato, ese modo no estara disponible.
+Este modo ajusta un candidato con todos los cuadros seleccionados, no calcula metricas de evaluacion y nunca reemplaza `detector.pt`. Se usa desde las acciones experimentales de inspeccion y requiere revision humana; no habilita la simulacion normal. En un clon sin los datos locales y el candidato, ese modo no estara disponible.
 
-Despues de generar un checkpoint validado, reinicia la API y vuelve a cargar `/inspeccion`. El boton «Iniciar simulacion» procesara `good` y luego `defective`; solo los tracks del video defectuoso se guardan como hallazgos.
+Cuando exista un checkpoint que cumpla los criterios de evaluacion, reinicia la API y vuelve a cargar `/inspeccion`. El boton «Iniciar simulacion» procesara `good` y luego `defective`; solo los tracks del video defectuoso se guardan como hallazgos.
 
 ### Agregar fotos nuevas a un conjunto aislado
 

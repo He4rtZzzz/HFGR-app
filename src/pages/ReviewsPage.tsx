@@ -1,9 +1,10 @@
-﻿import { useEffect, useMemo, useState } from 'react';
+﻿import { useEffect, useMemo, useRef, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { api, ApiError } from '../infrastructure/api/client';
 import type { Category, Finding } from '../domain/types';
 import { CATEGORIES } from '../domain/types';
 import { PageHeader, StatusChip, Notice } from '../components/ui/Primitives';
-import { categoryLabel, shortId } from '../application/format';
+import { bboxStyle, categoryLabel, shortId } from '../application/format';
 
 export function ReviewsPage() {
   const [items, setItems] = useState<Finding[]>([]);
@@ -15,6 +16,11 @@ export function ReviewsPage() {
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
   const [saveOk, setSaveOk] = useState<string | null>(null);
+  const [loadedEvidenceId, setLoadedEvidenceId] = useState<string | null>(null);
+  const [evidenceErrorId, setEvidenceErrorId] = useState<string | null>(null);
+  const [searchParams, setSearchParams] = useSearchParams();
+  const requestedId = searchParams.get('hallazgo');
+  const detailRef = useRef<HTMLElement | null>(null);
 
   async function load(selectId?: string | null) {
     setLoading(true);
@@ -22,8 +28,13 @@ export function ReviewsPage() {
     try {
       const res = await api.listFindings();
       setItems(res.items);
-      const nextId = selectId ?? (res.items.find(i => i.review_status === 'pending')?.id || res.items[0]?.id || null);
-      void selectId;
+      const targetId = selectId ?? requestedId;
+      if (targetId && !res.items.some(i => i.id === targetId)) {
+        setSelectedId(null);
+        setError('El hallazgo solicitado ya no está disponible. Selecciona otro de la lista.');
+        return;
+      }
+      const nextId = targetId ?? (res.items.find(i => i.review_status === 'pending')?.id || res.items[0]?.id || null);
       setSelectedId(nextId);
     } catch (e) {
       setError(e instanceof ApiError ? e.message : 'No se pudieron cargar los hallazgos.');
@@ -32,7 +43,7 @@ export function ReviewsPage() {
     }
   }
 
-  useEffect(() => { load(); }, []);
+  useEffect(() => { load(); }, [requestedId]);
 
   const selected = useMemo(() => items.find(i => i.id === selectedId) || null, [items, selectedId]);
 
@@ -65,6 +76,20 @@ export function ReviewsPage() {
 
   const pendingCount = items.filter(i => i.review_status === 'pending').length;
 
+  function selectFinding(id: string) {
+    setError(null);
+    setSelectedId(id);
+    if (id !== requestedId) {
+      const nextParams = new URLSearchParams(searchParams);
+      nextParams.set('hallazgo', id);
+      setSearchParams(nextParams, { replace: true });
+    }
+    if (window.matchMedia('(max-width: 1279px)').matches) {
+      detailRef.current?.scrollIntoView({ block: 'start' });
+    }
+    detailRef.current?.focus({ preventScroll: true });
+  }
+
   return (
     <div>
       <PageHeader
@@ -88,12 +113,14 @@ export function ReviewsPage() {
           </div>
           {loading ? <p className="meta-line">Cargando hallazgos…</p> : null}
           {!loading && items.length === 0 ? <div className="empty-state"><p>No hay hallazgos persistidos. Cuando una simulación detecte defectos en el clip defectuoso, aparecerán aquí para revisión.</p></div> : null}
-          <div className="queue-list" aria-label="Lista de hallazgos">
+          <div className="queue-list" role="region" aria-label="Lista de hallazgos" tabIndex={0}>
             {items.map((item) => (
               <button
                 key={item.id}
                 className={`queue-item ${selectedId === item.id ? 'selected' : ''}`}
-                onClick={() => setSelectedId(item.id)}
+                onClick={() => selectFinding(item.id)}
+                disabled={saving || loading}
+                aria-pressed={selectedId === item.id}
               >
                 <div className="queue-item-top">
                   <p className="queue-title">{categoryLabel(item.predicted_category)}</p>
@@ -101,13 +128,13 @@ export function ReviewsPage() {
                     {item.review_status === 'pending' ? 'Pendiente' : (item.human_decision === 'defect_confirmed' ? 'Confirmado' : 'No confirmado')}
                   </StatusChip>
                 </div>
-                <p className="queue-meta">ID {shortId(item.id)} · track {item.track_id} · score {item.model_score.toFixed(2)}</p>
+                <p className="queue-meta">ID {shortId(item.id)} · track {item.track_id} · score {item.model_score.toFixed(2)}{item.model_version.includes('-experimental:') ? ' · experimental' : ''}</p>
               </button>
             ))}
           </div>
         </section>
 
-        <section className="panel" aria-live="polite">
+        <section ref={detailRef} className="panel" aria-live="polite" aria-label="Revisión del hallazgo" tabIndex={-1}>
           {!selected ? (
             <div className="empty-state"><p>Selecciona un hallazgo para ver el detalle.</p></div>
           ) : (
@@ -117,15 +144,26 @@ export function ReviewsPage() {
                   <h2 className="panel-title">Detalle del hallazgo</h2>
                   <p className="panel-sub">Evidencia y decisión humana. La predicción original se conserva.</p>
                 </div>
-                <StatusChip tone="info" icon="smart_toy">Sugerencia IA</StatusChip>
+                <StatusChip tone="info" icon="smart_toy">{selected.model_version.includes('-experimental:') ? 'IA experimental' : 'Sugerencia IA'}</StatusChip>
               </div>
 
               <div className="detail-layout">
                 <div>
                   <div className="evidence-box">
-                    <img src={api.evidenceUrl(selected.id)} alt={`Evidencia del hallazgo ${selected.id}`} />
+                    <div className="evidence-image">
+                      <img
+                        src={api.evidenceUrl(selected.id)}
+                        alt={`Evidencia del hallazgo ${selected.id}, con el área de ${categoryLabel(selected.predicted_category)} señalada`}
+                        onLoad={() => { setLoadedEvidenceId(selected.id); setEvidenceErrorId(null); }}
+                        onError={() => { setLoadedEvidenceId(null); setEvidenceErrorId(selected.id); }}
+                      />
+                      {loadedEvidenceId === selected.id && evidenceErrorId !== selected.id
+                        ? <div className="bbox" style={bboxStyle(selected.bbox)} aria-hidden="true" />
+                        : null}
+                    </div>
                   </div>
-                  <p className="video-caption">Cuadro de evidencia guardado para el track. No es una copia del video original.</p>
+                  {evidenceErrorId === selected.id ? <p role="alert" className="meta-line">No se pudo cargar la imagen de evidencia.</p> : null}
+                  <p className="video-caption">La caja señala la zona sugerida por el detector en el cuadro de evidencia.</p>
                 </div>
 
                 <div className="detail-fields">
@@ -135,7 +173,7 @@ export function ReviewsPage() {
                     <dt>Clip</dt><dd>Defectuoso (único clip que persiste hallazgos)</dd>
                     <dt>Tiempo</dt><dd>{selected.captured_at_ms} ms</dd>
                     <dt>Categoría predicha</dt><dd>{categoryLabel(selected.predicted_category)}</dd>
-                    <dt>Score</dt><dd>{selected.model_score.toFixed(2)} <span className="meta-line">(score de detección, no validado como precisión)</span></dd>
+                    <dt>Confianza de detección</dt><dd>{selected.model_score.toFixed(2)}</dd>
                     <dt>Modelo</dt><dd>{selected.model_version}</dd>
                     <dt>Estado</dt><dd>{selected.review_status === 'pending' ? 'Pendiente' : 'Revisado'}</dd>
                   </dl>
@@ -144,7 +182,7 @@ export function ReviewsPage() {
 
                   <div className="field">
                     <label className="field-label" htmlFor="decision">Decisión humana</label>
-                    <select id="decision" className="field-select" value={decision} onChange={(e) => setDecision(e.target.value as any)}>
+                    <select id="decision" className="field-select" value={decision} onChange={(e) => setDecision(e.target.value as 'defect_confirmed' | 'not_confirmed')} disabled={saving || loading}>
                       <option value="defect_confirmed">Defecto confirmado</option>
                       <option value="not_confirmed">No se confirma defecto</option>
                     </select>
@@ -157,7 +195,7 @@ export function ReviewsPage() {
                       className="field-select"
                       value={humanCategory}
                       onChange={(e) => setHumanCategory(e.target.value as Category)}
-                      disabled={decision === 'not_confirmed'}
+                      disabled={decision === 'not_confirmed' || saving || loading}
                     >
                       {CATEGORIES.map((c) => <option key={c} value={c}>{categoryLabel(c)}</option>)}
                     </select>
@@ -168,11 +206,11 @@ export function ReviewsPage() {
                   {saveOk ? <div className="animate__animated animate__fadeInUp confirm-enter" style={{ ['--animate-duration' as any]: 'var(--motion-confirm)' }}><Notice tone="success" title="Revisión guardada">{saveOk}</Notice></div> : null}
 
                   <div className="action-row">
-                    <button className="btn btn-filled" onClick={handleSave} disabled={saving}>
+                    <button className="btn btn-filled" onClick={handleSave} disabled={saving || loading}>
                       <span className="material-symbols-outlined icon" aria-hidden="true">save</span>
                       {saving ? 'Guardando…' : 'Guardar revisión'}
                     </button>
-                    <button className="btn btn-outlined" onClick={() => load(selected.id)} disabled={saving}>Recargar</button>
+                    <button className="btn btn-outlined" onClick={() => load(selected.id)} disabled={saving || loading}>Recargar</button>
                   </div>
                   <p className="meta-line">Guardar no rechaza piezas automáticamente. La decisión queda registrada para auditoría.</p>
                 </div>

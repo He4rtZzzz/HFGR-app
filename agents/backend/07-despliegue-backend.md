@@ -27,7 +27,7 @@ Permitir al propietario ejecutar el proyecto sin desplegarlo a Internet ni perde
 5. Excluir DB SQLite, datos, videos, evidencias, modelos, checkpoints, `.env`, `.venv`, caches y artefactos generados de Git.
 6. Conservar los archivos en `backend/data/` al reconstruir la aplicación.
 7. Verificar las instrucciones con los comandos realmente disponibles.
-8. Documentar la limitación: falta de checkpoint validado bloquea la simulacion normal aunque el API arranque; si existe candidato aprobado para prueba, la vista experimental debe permanecer claramente separada y no persistir resultados.
+8. Documentar la limitación: falta de checkpoint validado bloquea la simulacion normal; la vista experimental permanece separada y solo guarda resultados del clip defectuoso por solicitud explicita.
 
 ## Fuera de alcance
 - Desplegar a nube, exponer puerto a LAN/Internet, crear autenticación o guardar credenciales.

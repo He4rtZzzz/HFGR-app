@@ -42,7 +42,7 @@ Coordinar una aplicación frontend funcional para reproducir dos videos de inspe
 - No hay autenticacion ni formularios de cuenta.
 - La inspeccion analiza y reproduce `good` como control antes de `defective`; muestra sus detecciones reales como posibles falsos positivos, sin persistirlas. No hay camara conectada.
 - El detector muestra todos los tracks/cajas recibidos por el API sincronizados con cada clip; la decision final es humana.
-- Si existe un candidato experimental autorizado, se ofrece en una accion separada y claramente advertida; sus cajas no se persisten ni habilitan la simulacion normal.
+- Si existe un candidato experimental autorizado, ofrece vista previa sin guardar y una accion explicita para guardar hallazgos del clip defectuoso identificados como experimentales. No habilita la simulacion normal.
 - Las revisiones se guardan por API y deben reflejarse en historial; no son cambios locales ficticios.
 - No agregues campos o validaciones fuera de los contratos.
 

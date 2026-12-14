@@ -4,6 +4,7 @@ import type { Category, Finding } from '../domain/types';
 import { CATEGORIES } from '../domain/types';
 import { PageHeader, StatusChip, Notice } from '../components/ui/Primitives';
 import { categoryLabel, formatDate, shortId } from '../application/format';
+import { Link } from 'react-router-dom';
 
 export function HistoryPage() {
   const [items, setItems] = useState<Finding[]>([]);
@@ -105,13 +106,14 @@ export function HistoryPage() {
                     <th>Decisión humana</th>
                     <th>Categoría final</th>
                     <th>Revisado</th>
+                    <th>Acción</th>
                   </tr>
                 </thead>
                 <tbody>
                   {filtered.map((f) => (
                     <tr key={f.id}>
                       <td><span style={{ fontWeight: 600 }}>{shortId(f.id)}</span><div className="meta-line">Track {f.track_id}</div></td>
-                      <td>{categoryLabel(f.predicted_category)}</td>
+                      <td>{categoryLabel(f.predicted_category)}{f.model_version.includes('-experimental:') ? <div className="meta-line">Experimental</div> : null}</td>
                       <td>{f.model_score.toFixed(2)}</td>
                       <td>
                         <StatusChip tone={f.review_status === 'pending' ? 'warning' : 'success'}>
@@ -121,6 +123,7 @@ export function HistoryPage() {
                       <td>{f.human_decision === 'defect_confirmed' ? 'Confirmado' : f.human_decision === 'not_confirmed' ? 'No confirmado' : '—'}</td>
                       <td>{categoryLabel(f.human_category)}</td>
                       <td>{formatDate(f.reviewed_at)}</td>
+                      <td><Link className="btn btn-outlined btn-sm" to={`/revisiones?hallazgo=${encodeURIComponent(f.id)}`} aria-label={`Revisar hallazgo ${shortId(f.id)}`}>Revisar</Link></td>
                     </tr>
                   ))}
                 </tbody>
@@ -133,7 +136,7 @@ export function HistoryPage() {
                   <div style={{ display: 'flex', justifyContent: 'space-between', gap: 12, alignItems: 'flex-start', marginBottom: 8 }}>
                     <div>
                       <p className="list-title">{categoryLabel(f.predicted_category)}</p>
-                      <p className="list-meta">ID {shortId(f.id)} · track {f.track_id}</p>
+                      <p className="list-meta">ID {shortId(f.id)} · track {f.track_id}{f.model_version.includes('-experimental:') ? ' · experimental' : ''}</p>
                     </div>
                     <StatusChip tone={f.review_status === 'pending' ? 'warning' : 'success'}>{f.review_status === 'pending' ? 'Pendiente' : 'Revisado'}</StatusChip>
                   </div>
@@ -143,6 +146,7 @@ export function HistoryPage() {
                     <dt>Cat. final</dt><dd>{categoryLabel(f.human_category)}</dd>
                     <dt>Revisado</dt><dd>{formatDate(f.reviewed_at)}</dd>
                   </dl>
+                  <Link className="btn btn-outlined btn-sm" to={`/revisiones?hallazgo=${encodeURIComponent(f.id)}`} aria-label={`Revisar hallazgo ${shortId(f.id)}`}>Revisar hallazgo</Link>
                 </article>
               ))}
             </div>

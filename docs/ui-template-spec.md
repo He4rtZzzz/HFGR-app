@@ -36,8 +36,8 @@ Implementar exactamente:
 - Las detecciones del video bueno son visibles durante la simulación pero nunca se guardan. Un clip sin detecciones devuelve «sin detecciones»; cada defecto seguido del clip defectuoso crea un hallazgo con cuadro de evidencia. No guardar copias de los videos originales.
 - La categoría predicha se conserva separada de la decisión/revisión humana; la persona puede confirmarla, corregirla o descartar el hallazgo.
 - Acciones: «Defecto confirmado» y «No se confirma defecto». Ambas registran decision humana y fecha; descartar una alerta no elimina el hallazgo de auditoría.
-- Si faltan anotaciones o checkpoint validado, mantener bloqueada la simulacion normal. Los clips pueden reproducirse como vista previa sin cajas. Si existe un candidato experimental y el usuario elige probarlo, mostrar sus cajas reales solo en la vista experimental, con advertencia visible, cadencia de muestreo indicada, sin persistir resultados y sin habilitar la simulacion normal. Nunca fingir resultados. Revisiones e historial comunican errores sin success-shaped fallbacks.
-- Mostrar score solo si procede del detector real, con etiqueta «score de detección, no validado como precisión»; nunca inventar cajas, categorías, porcentajes o rendimiento.
+- Si faltan anotaciones o checkpoint validado, mantener bloqueada la simulacion normal. El candidato se usa exclusivamente desde inspeccion experimental, con identificacion y cadencia visibles. La vista previa no guarda; la accion explicita de guardar persiste solo hallazgos del clip defectuoso, identificados como experimentales para revision humana. Nunca fingir resultados.
+- Mostrar score solo si procede del detector real, con etiqueta «confianza de detección», sin presentarlo como precisión; nunca inventar cajas, categorías, porcentajes o rendimiento.
 - Dashboard y métricas se calculan solo de la base local real; no insertar datos de producción inventados.
 
 ## Territorios de archivos
@@ -99,7 +99,7 @@ Sigue `docs/design-system.md` y carga las skills `ceramic-inspection-ui` y `moti
 - [ ] La web consulta la API real local, presenta salud y estado de modelo, y maneja respuestas/error/loading.
 - [ ] La secuencia reproduce el video bueno primero y el defectuoso después, o informa que falta configurar alguno.
 - [ ] El detector analiza ambos videos; las detecciones del clip bueno son visibles para QA pero no crean filas ni evidencia. Cada defecto seguido del clip defectuoso tiene una caja/categoría sincronizada y un hallazgo persistente.
-- [ ] Un modelo no entrenado o anotaciones COCO ausentes bloquean la inferencia, pero permiten vista previa secuencial sin cajas/datos inventados.
+- [ ] Si el modo normal no esta disponible, permitir vista previa secuencial sin inventar datos y ofrecer las acciones experimentales cuando exista un candidato.
 - [ ] La revisión humana permite confirmar, descartar o corregir cada categoría predicha y se guarda en SQLite.
 - [ ] No se simulan como reales cámara, entrenamiento, inferencia, precisión, cuentas o telemetría.
 - [ ] La interfaz funciona en escritorio, tablet y móvil y es navegable con teclado.

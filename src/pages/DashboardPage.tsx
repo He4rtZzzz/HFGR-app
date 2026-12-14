@@ -81,7 +81,7 @@ export function DashboardPage() {
           {loading ? <p className="meta-line">Cargando datos…</p> : null}
           {!loading && recent.length === 0 ? (
             <div className="empty-state">
-              <p>No hay hallazgos persistidos todavía. Ejecuta una simulación cuando el modelo y los videos estén disponibles; si el modelo no está entrenado, la vista previa no creará hallazgos.</p>
+              <p>No hay hallazgos persistidos todavía. En inspección puedes analizar y guardar los resultados del candidato experimental.</p>
             </div>
           ) : null}
           <div className="list-rows">
@@ -89,7 +89,7 @@ export function DashboardPage() {
               <div className="list-row" key={f.id}>
                 <div className="list-main">
                   <p className="list-title">{categoryLabel(f.predicted_category)} <span style={{ color: 'var(--md-sys-color-ink-muted)', fontWeight: 500 }}>· {shortId(f.id)}</span></p>
-                  <p className="list-meta">Track {f.track_id} · score {f.model_score.toFixed(2)} (no validado) · {formatDate(f.reviewed_at) !== '—' ? `revisado ${formatDate(f.reviewed_at)}` : 'sin revisión'}</p>
+                  <p className="list-meta">Track {f.track_id} · score {f.model_score.toFixed(2)} · {f.model_version.includes('-experimental:') ? 'experimental · ' : ''}{formatDate(f.reviewed_at) !== '—' ? `revisado ${formatDate(f.reviewed_at)}` : 'sin revisión'}</p>
                 </div>
                 <StatusChip tone={f.review_status === 'pending' ? 'warning' : (f.human_decision === 'defect_confirmed' ? 'error' : 'neutral')} icon={f.review_status === 'pending' ? 'schedule' : 'task_alt'}>
                   {f.review_status === 'pending' ? 'Pendiente' : (f.human_decision === 'defect_confirmed' ? 'Confirmado' : 'No confirmado')}
@@ -110,13 +110,13 @@ export function DashboardPage() {
                     tone={model.status === 'ready' ? 'success' : model.status === 'not_trained' ? 'warning' : 'error'}
                     icon={model.status === 'ready' ? 'check_circle' : model.status === 'not_trained' ? 'hourglass_empty' : 'error'}
                   >
-                    {model.status === 'ready' ? 'Listo' : model.status === 'not_trained' ? 'No entrenado' : 'No disponible'}
+                    {model.status === 'ready' ? 'Listo' : model.status === 'not_trained' ? 'Modo normal no disponible' : 'No disponible'}
                   </StatusChip>
                 </div>
                 <dl className="kv">
                   <dt>Versión</dt><dd>{model.model_version}</dd>
                   <dt>Tarea</dt><dd>Detección de objetos (cajas/categorías)</dd>
-                  <dt>Entrenado</dt><dd>{model.trained ? 'Sí' : 'No'}</dd>
+                  <dt>Modelo normal disponible</dt><dd>{model.trained ? 'Sí' : 'No'}</dd>
                   <dt>Clases</dt><dd>{model.classes.length} categorías aprobadas</dd>
                 </dl>
                 {model.detail ? <p className="meta-line" style={{ marginTop: 4 }}>{model.detail}</p> : null}

@@ -28,7 +28,7 @@ Probar que la simulacion reproduce ambos clips en orden, marca tracks/cajas real
 5. Comprobar que cada track aceptado persiste una vez y que una revision humana no lo borra.
 6. Verificar clips ausentes/ambiguos, formatos inválidos, path allowlist, ausencia de rutas absolutas y CORS local.
 7. Ejecutar entrenamiento/inferencia real solo si hay anotaciones COCO suficientes y videos disponibles, y el propietario autorizo usarlos.
-8. Si se usa `--experimental-no-validation`, verificar que el candidato cargue solo en preview, que el muestreo rapido reporte su intervalo real, que no genere hallazgos/evidencia y que la simulacion normal siga en `not_trained`.
+8. Si se usa `--experimental-no-validation`, verificar que el candidato cargue solo en modo experimental, que el muestreo reporte su intervalo, que solo la accion explicita guarde el clip defectuoso y que la simulacion normal siga en `not_trained`.
 9. Reportar cualquier límite de Python/CPU/GPU, datos ausentes o prueba visual no disponible.
 
 ## Fuera de alcance

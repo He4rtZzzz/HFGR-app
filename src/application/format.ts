@@ -1,4 +1,4 @@
-﻿import type { Category } from '../domain/types';
+﻿import type { BBox, Category } from '../domain/types';
 import { CATEGORY_LABELS } from '../domain/types';
 
 export function categoryLabel(cat: Category | string | null | undefined) {
@@ -22,4 +22,13 @@ export function formatDate(iso: string | null | undefined) {
 
 export function shortId(id: string) {
   return id.slice(0, 8);
+}
+
+export function bboxStyle(bbox: BBox) {
+  return {
+    left: `${bbox.x_min * 100}%`,
+    top: `${bbox.y_min * 100}%`,
+    width: `${(bbox.x_max - bbox.x_min) * 100}%`,
+    height: `${(bbox.y_max - bbox.y_min) * 100}%`,
+  };
 }

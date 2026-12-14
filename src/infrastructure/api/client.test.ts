@@ -62,4 +62,19 @@ describe('local model API', () => {
       expect.objectContaining({ method: 'POST' }),
     );
   });
+
+  it('explicitly requests saving experimental findings', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response(JSON.stringify({
+      mode: 'experimental',
+      validated: false,
+      persisted: true,
+      clips: [],
+    }), { headers: { 'content-type': 'application/json' } })));
+
+    await expect(api.previewCandidate(true)).resolves.toMatchObject({ validated: false, persisted: true });
+    expect(fetch).toHaveBeenCalledWith(
+      expect.stringContaining('/simulations/preview-candidate?save_findings=true'),
+      expect.objectContaining({ method: 'POST' }),
+    );
+  });
 });

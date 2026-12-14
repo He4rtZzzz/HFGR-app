@@ -2,7 +2,8 @@
 import { api, ApiError } from '../infrastructure/api/client';
 import type { ClipResult, ExperimentalPreviewResponse, FrameDetection, ModelStatusResponse, SimulationRunResponse, VideoClip } from '../domain/types';
 import { PageHeader, StatusChip, Notice } from '../components/ui/Primitives';
-import { categoryLabel, formatMs } from '../application/format';
+import { bboxStyle, categoryLabel, formatMs } from '../application/format';
+import { Link } from 'react-router-dom';
 
 interface ActiveBox extends FrameDetection { kind: 'good' | 'defective'; }
 
@@ -84,7 +85,7 @@ export function InspectionPage() {
     }
   }
 
-  async function handlePreview() {
+  async function handlePreview(saveFindings: boolean) {
     setPreviewError(null);
     setRunError(null);
     setPreviewing(true);
@@ -94,7 +95,7 @@ export function InspectionPage() {
     videoRef.current?.pause();
     if (videoRef.current) videoRef.current.currentTime = 0;
     try {
-      const result = await api.previewCandidate();
+      const result = await api.previewCandidate(saveFindings);
       setPreview(result);
       setActiveKind('good');
       setCurrentMs(0);
@@ -159,10 +160,16 @@ export function InspectionPage() {
         actions={
           <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
             {model?.experimental_candidate_available ? (
-              <button className="btn btn-tonal" onClick={handlePreview} disabled={!canPreview} title="Vista temporal; no guarda hallazgos ni evidencias">
-                <span className="material-symbols-outlined icon" aria-hidden="true">{previewing ? 'progress_activity' : 'science'}</span>
-                {previewing ? 'Probando candidato…' : 'Probar candidato (experimental)'}
-              </button>
+              <>
+                <button className="btn btn-tonal" onClick={() => handlePreview(false)} disabled={!canPreview} title="Vista temporal, sin guardar hallazgos">
+                  <span className="material-symbols-outlined icon" aria-hidden="true">science</span>
+                  Probar candidato · experimental
+                </button>
+                <button className="btn btn-tonal" onClick={() => handlePreview(true)} disabled={!canPreview} title="Cada ejecución guarda nuevos hallazgos del clip defectuoso">
+                  <span className="material-symbols-outlined icon" aria-hidden="true">{previewing ? 'progress_activity' : 'save'}</span>
+                  {previewing ? 'Analizando…' : 'Analizar y guardar · experimental'}
+                </button>
+              </>
             ) : null}
             <button className="btn btn-filled" onClick={handleRun} disabled={!canRun} title={!canRun && model?.status !== 'ready' ? 'Requiere modelo entrenado y videos configurados' : undefined}>
               <span className="material-symbols-outlined icon" aria-hidden="true">{running ? 'progress_activity' : 'play_circle'}</span>
@@ -177,26 +184,8 @@ export function InspectionPage() {
       {!apiUnavailable && videosError ? <div style={{ marginBottom: 16 }}><Notice tone="error" title="No se pudieron cargar los videos">{videosError}</Notice></div> : null}
       {runError ? <div style={{ marginBottom: 16 }}><Notice tone="error" title="La simulación no se completó">{runError}</Notice></div> : null}
       {previewError ? <div style={{ marginBottom: 16 }}><Notice tone="error" title="La vista experimental no se completó">{previewError}</Notice></div> : null}
-      {preview ? (
-        <div style={{ marginBottom: 16 }}>
-          <Notice tone="warning" title="Vista experimental: candidato no validado">
-            <p>{preview.warning}</p>
-            <p>Vista rápida: una muestra cada {preview.sample_interval_ms} ms. No representa una inspección completa ni validada.</p>
-            <p>Checkpoint: <strong>{preview.candidate_filename}</strong>. Los resultados solo se muestran en esta pantalla; la simulación normal permanece bloqueada y la decisión final es humana.</p>
-          </Notice>
-        </div>
-      ) : null}
       {videoError ? <div style={{ marginBottom: 16 }}><Notice tone="error" title="No se pudo reproducir el video">{videoError}</Notice></div> : null}
 
-      {model && model.status === 'not_trained' ? (
-        <div style={{ marginBottom: 16 }}>
-          <Notice tone="warning" title="Modelo no entrenado: análisis bloqueado">
-            <p>{model.detail || 'No hay un checkpoint validado. Los videos se pueden reproducir, pero no se ejecutará detección ni se mostrarán cajas.'}</p>
-            <p>La simulación normal requiere un checkpoint con validación aprobada. Puedes probar el candidato disponible en modo experimental: sus cajas pueden ser erróneas y no se guardan.</p>
-            <p>Esta vista no modifica las anotaciones ni los modelos locales. La prueba experimental no valida el detector ni guarda hallazgos o evidencias.</p>
-          </Notice>
-        </div>
-      ) : null}
       {model && model.status === 'unavailable' ? (
         <div style={{ marginBottom: 16 }}><Notice tone="error" title="Modelo no disponible">{model.detail || 'El checkpoint no pudo cargarse.'}</Notice></div>
       ) : null}
@@ -241,12 +230,8 @@ export function InspectionPage() {
             )}
             <div className="video-overlay" aria-hidden="true">
               {activeBoxes.map((box, i) => {
-                const left = box.bbox.x_min * 100;
-                const top = box.bbox.y_min * 100;
-                const width = (box.bbox.x_max - box.bbox.x_min) * 100;
-                const height = (box.bbox.y_max - box.bbox.y_min) * 100;
                 return (
-                  <div key={`${box.track_id}-${i}`} className="bbox" style={{ left: `${left}%`, top: `${top}%`, width: `${width}%`, height: `${height}%`, borderColor: box.kind === 'good' ? '#8FB7C0' : 'var(--md-sys-color-clay)' }}>
+                  <div key={`${box.track_id}-${i}`} className="bbox" style={{ ...bboxStyle(box.bbox), borderColor: box.kind === 'good' ? '#8FB7C0' : 'var(--md-sys-color-clay)' }}>
                     <span className="bbox-label">
                       {box.kind === 'good' ? 'Control' : 'Defecto'} · {categoryLabel(box.category)} · {box.score.toFixed(2)}
                     </span>
@@ -276,21 +261,22 @@ export function InspectionPage() {
         <div className="stack">
           <section className="panel-muted">
             <h2 className="panel-title">Estado del análisis</h2>
-            <p className="panel-sub">{preview ? 'Predicciones experimentales; no validadas ni persistidas.' : 'Resultado real de la última simulación.'}</p>
+            <p className="panel-sub">{preview ? `Candidato experimental · muestra cada ${preview.sample_interval_ms} ms` : 'Resultado real de la última simulación.'}</p>
             {preview ? (
               <div className="list-rows">
                 {preview.clips.map((clip) => (
                   <div className="list-row" key={clip.kind}>
                     <div className="list-main">
                       <p className="list-title">{clip.kind === 'good' ? 'Clip control (good)' : 'Clip defectuoso'}</p>
-                      <p className="list-meta">{clip.detection_count} cajas mostradas · no guardadas</p>
+                      <p className="list-meta">{clip.detection_count} cajas mostradas · {clip.findings_saved} hallazgos guardados</p>
                     </div>
-                    <StatusChip tone="warning" icon="science">No validado</StatusChip>
+                    <StatusChip tone="warning" icon="science">Experimental</StatusChip>
                   </div>
                 ))}
+                {preview.persisted ? <Link className="btn btn-outlined btn-sm" to="/revisiones">Revisar hallazgos guardados</Link> : null}
               </div>
             ) : !run ? (
-              <p className="meta-line">{model?.status === 'ready' ? 'Aún no se ejecuta una simulación en esta sesión.' : 'La simulación está bloqueada hasta que exista un modelo entrenado y validado.'}</p>
+              <p className="meta-line">{model?.status === 'ready' ? 'Aún no se ejecuta una simulación en esta sesión.' : 'Puedes utilizar las opciones experimentales disponibles en esta pantalla.'}</p>
             ) : (
               <div className="list-rows">
                 {run.clips.map((c) => (
@@ -329,7 +315,7 @@ export function InspectionPage() {
                 {activeBoxes.map((d, i) => (
                   <div className="detection-item" key={`${d.track_id}-${i}`}>
                     <strong>{categoryLabel(d.category)}</strong>
-                    <p className="meta-line">Track {d.track_id} · score {d.score.toFixed(2)} (score de detección, no validado como precisión)</p>
+                    <p className="meta-line">Track {d.track_id} · confianza de detección {d.score.toFixed(2)}</p>
                     <p className="meta-line">Caja: [{d.bbox.x_min.toFixed(3)}, {d.bbox.y_min.toFixed(3)}, {d.bbox.x_max.toFixed(3)}, {d.bbox.y_max.toFixed(3)}]</p>
                     {d.kind === 'good' ? <p className="meta-line" style={{ color: 'var(--md-sys-color-secondary)', marginTop: 4 }}>Control: posible falso positivo. No se persiste.</p> : null}
                   </div>

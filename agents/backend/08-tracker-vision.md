@@ -53,7 +53,7 @@ Procesar primero el clip `good` y luego `defective`, detectar todas las instanci
 - Si no hay Python/datos, implementa estructura y tests unitarios con modelos falsos solo en fixtures; indica claramente que las pruebas no validan el modelo.
 - No traducir scores brutos en porcentajes de precisión ni prometer reducción de devoluciones.
 - Umbral, stride y asociacion de tracks configurables; registrar valores/origen. Umbral sin validacion no es apto para uso productivo.
-- Si el propietario aprueba un prototipo rapido y las cajas reales cubren las siete clases pero no permiten un holdout independiente, puede usarse `--experimental-no-validation`: ajustar con todas las imagenes seleccionadas y crear un candidato sin metricas. El candidato solo es admisible en la vista experimental; no puede habilitar la simulacion normal ni presentarse como validado.
+- Si el propietario aprueba un prototipo rapido y las cajas reales cubren las siete clases pero no permiten un holdout independiente, puede usarse `--experimental-no-validation`: ajustar con todas las imagenes seleccionadas y crear un candidato sin metricas. El candidato solo es admisible en la vista experimental; no puede habilitar la simulacion normal ni atribuirsele metricas inexistentes.
 - El clip `good` nunca llama al repositorio para crear hallazgos/evidencia, incluso cuando devuelve cajas de control.
 - Una predicción positiva es una sugerencia. La decisión del inspector no puede automatizarse.
 

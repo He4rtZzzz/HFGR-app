@@ -9,7 +9,7 @@ El contenido de `backend/data/` es local e ignorado por Git; su estado puede cam
 - El modo normal necesita una particion de evaluacion independiente, y solo habilita la simulacion si precision y recall por categoria alcanzan los umbrales configurados.
 - No inventes cajas, etiquetas, checkpoints ni metricas para sortear un bloqueo.
 - Si existen cajas reales para las siete categorias pero los grupos/tiempos no permiten una validacion independiente, unicamente con aprobacion explicita del propietario se permite `--experimental-no-validation`. Ese modo ajusta un candidato con todas las imagenes seleccionadas, no calcula metricas de validacion, nunca instala el checkpoint de produccion y solo puede probarse desde la vista experimental.
-- Un candidato de entrenamiento sin validacion no demuestra que el detector funcione de forma fiable. Mantener el estado normal en `not_trained`, hacer visible la advertencia y conservar la decision final humana.
+- Identificar el candidato como experimental, mantener el estado normal en `not_trained` y conservar la decision final humana.
 - Al recrear el proyecto desde GitHub, los agentes deben reconstruir el pipeline de anotacion, entrenamiento, deteccion, tracker y vista experimental; si no se aportan datos/checkpoints reales, informar que la inferencia real permanece bloqueada.
 
 ## Estructura de datos
@@ -71,7 +71,7 @@ Este comando entrena con todos los cuadros seleccionados y crea un candidato fec
 - Los videos se procesan y reproducen en orden fijo: primero el clip de `good`, despues el de `defective`. Un clip sin detecciones devuelve `no_findings` y no persiste pieza, hallazgo ni evidencia.
 - Videos ilegibles, codec/formato no soportado, ausencia de cuadros y cancelaciones deben producir errores explicitos y limpiar temporales.
 - El tracker asocia defectos visibles en una sola pieza; no sigue varias piezas ni afirma rendimiento en tiempo real.
-- Para reducir la espera, la vista experimental muestrea cada 2000 ms como minimo, usa CUDA cuando esta disponible y reutiliza el adaptador cargado mientras el checkpoint no cambie. La simulacion normal conserva su cadencia configurada; el muestreo rapido no representa un analisis completo.
+- Para reducir la espera, la vista experimental muestrea cada 2000 ms como minimo, usa CUDA cuando esta disponible y reutiliza el adaptador cargado mientras el checkpoint no cambie. Una accion explicita permite guardar las predicciones del clip defectuoso identificadas como experimentales; la vista previa no guarda. La simulacion normal conserva su cadencia configurada; el muestreo rapido no representa un analisis completo.
 
 ## Recoleccion y privacidad
 

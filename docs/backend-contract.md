@@ -10,7 +10,7 @@ Este contrato enlaza la web React con el servicio local Python. Es la fuente de 
 - Cada deteccion incluye una caja normalizada, categoria entre las siete aprobadas, score, timestamp y `track_id`. Categoria y ubicacion son sugerencias del modelo, no decisiones de rechazo.
 - Se persiste un hallazgo por defecto/track aceptado del clip `defective`, no una fila por cuadro. El clip `good` nunca crea hallazgos ni evidencia. Un clip sin detecciones devuelve `no_findings`.
 - La persona puede confirmar o descartar la deteccion y corregir su categoria. Los hallazgos se conservan para auditoria.
-- Sin checkpoint validado, el servicio reporta `not_trained` y bloquea la simulacion normal. Si existe un candidato no validado, puede consultarse por el endpoint experimental, que nunca persiste hallazgos/evidencia ni cambia el estado normal del modelo.
+- Sin checkpoint validado, el servicio reporta `not_trained` y bloquea la simulacion normal. El endpoint experimental solo guarda hallazgos y evidencia cuando se solicita explicitamente, identificados como experimentales; no cambia el estado normal del modelo.
 - No hay autenticacion ni endpoints externos. Limitar el servicio a uso local.
 
 ## Configuracion y ejecucion
@@ -80,9 +80,9 @@ Errores:
 
 ### `POST /api/v1/simulations/preview-candidate`
 
-Prueba el candidato mas reciente en ambos clips, en orden `good` y `defective`, con un muestreo rapido de al menos 2000 ms entre cuadros. No recibe cuerpo. Solo se puede usar como vista experimental: cada caja procede del checkpoint candidato, pero puede ser incorrecta. La respuesta incluye `sample_interval_ms` para indicar la cadencia real; no crea hallazgos, no guarda evidencia, no modifica SQLite y no desbloquea `POST /simulations/run`.
+Prueba el candidato mas reciente en ambos clips, en orden `good` y `defective`, con un muestreo rapido de al menos 2000 ms entre cuadros. No recibe cuerpo. Por defecto no guarda datos. Con `?save_findings=true`, guarda en SQLite los tracks del clip defectuoso y su evidencia, marcados con el nombre del candidato experimental; cada ejecucion crea registros nuevos. El control `good` nunca se guarda. No desbloquea `POST /simulations/run`.
 
-La respuesta contiene `mode` (constante `experimental`), `validated` y `persisted` (ambos constantes `false`), `candidate_filename` y `warning` como texto, y `clips`. Cada clip tiene `kind`, `duration_ms`, `detection_count` y `frames`, que usan el esquema `FrameResult` definido para la simulacion normal. Los valores deben corresponder al checkpoint y videos disponibles; no hay resultados de ejemplo que deban copiarse como datos reales.
+La respuesta contiene `mode` (constante `experimental`), `validated` (constante `false`), `persisted` (indica si se solicito guardar), `candidate_filename`, `warning` y `clips`. Cada clip incluye `kind`, `duration_ms`, `detection_count`, `findings_saved` y `frames`. Las predicciones requieren revision humana.
 
 Errores adicionales:
 
@@ -140,6 +140,6 @@ Cada hallazgo contiene ID, `run_id`, clip de origen (`defective`), `track_id`, i
 - Documentar el contrato OpenAPI generado por FastAPI y mantener este contrato alineado con el cliente.
 - Validar tipos, enums, longitud de campos y existencia de recursos antes de acceder a la base.
 - Usar errores estructurados con `code`, `message` y `request_id`; no filtrar trazas, datos locales ni contenido del video.
-- Mantener ese formato para errores de validacion, recurso ausente, videos no configurados, modelo no entrenado y fallos internos.
+- Mantener ese formato para errores de validacion, recurso ausente, videos no configurados, modelo normal no disponible y fallos internos.
 - CORS limitado a origen local de desarrollo configurado. No usar `*` por defecto.
 - Ningun endpoint acepta ordenes de rechazo, separacion automatica o control de equipos.

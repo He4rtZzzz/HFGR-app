@@ -48,12 +48,13 @@ export interface ExperimentalPreviewClip {
   duration_ms: number;
   frames: FrameResult[];
   detection_count: number;
+  findings_saved: number;
 }
 
 export interface ExperimentalPreviewResponse {
   mode: 'experimental';
   validated: false;
-  persisted: false;
+  persisted: boolean;
   candidate_filename: string;
   sample_interval_ms: number;
   warning: string;

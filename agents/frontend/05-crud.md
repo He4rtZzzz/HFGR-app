@@ -24,13 +24,14 @@ Permitir que una persona inicie la reproduccion secuencial de los clips locales,
 ## Responsabilidades
 1. Iniciar la simulacion que procesa/reproduce primero `good` y despues `defective`; manejar progreso y errores.
 2. Reproducir ambos clips en secuencia y sincronizar cada caja, categoria, score y track ID del API por timestamp.
-3. Si el API indica `experimental_candidate_available`, permitir una accion separada que llame `POST /simulations/preview-candidate`; mostrar advertencia, candidato, cadencia `sample_interval_ms` y tracks sin mezclarlo con la simulacion normal ni persistir sus resultados.
-4. Mostrar cada defecto persistido con su evidencia y permitir confirmar, descartar o corregir su categoria predicha.
+3. Si el API indica `experimental_candidate_available`, ofrecer vista previa sin guardar y una accion separada para guardar con `POST /simulations/preview-candidate?save_findings=true`. Identificar resultados experimentales y cadencia sin habilitar la simulacion normal.
+4. Mostrar cada defecto persistido con su evidencia y la caja predicha superpuesta sobre la imagen en sus coordenadas reales; permitir confirmar, descartar o corregir su categoria predicha.
 5. Guardar la revisión con el API y reflejarla en historial y resumen consultados al servidor.
 6. Cubrir carga, vacio, error, pendiente y guardado cuando apliquen.
 7. Asegurar que sugerencia de IA y decision humana se presenten por separado.
 8. Componer cada vista segun su tarea y la direccion de `docs/design-system.md`; evita resolver todo como filas de tarjetas identicas.
 9. Coordinar con Diseño UI el cambio animado del detalle seleccionado y el feedback tras guardar una revision; no animes datos o imagenes continuamente.
+10. Mantener la cola de hallazgos desplazable y el formulario accesible con cantidades grandes de registros en escritorio, tablet y movil. Desde historial ofrecer un enlace al hallazgo seleccionado en revisiones.
 
 ## Fuera de su alcance
 - Crear endpoints o persistencia; son responsabilidad del backend.
@@ -57,8 +58,10 @@ Permitir que una persona inicie la reproduccion secuencial de los clips locales,
 ## Criterios de aceptacion
 - [ ] Inspección, revisiones e historial muestran solo datos del backend.
 - [ ] Categoria predicha, correccion humana y decision se distinguen y persisten despues de recargar.
+- [ ] Cada evidencia cargada muestra la caja del hallazgo seleccionado alineada con la imagen, incluso al cambiar de registro o tamaño de pantalla.
+- [ ] Con mas de 100 hallazgos, seleccionar uno permite acceder de inmediato al formulario y guardar decision y categoria; historial permite abrir ese mismo hallazgo y muestra la fecha guardada.
 - [ ] El clip bueno se reproduce y analiza primero; las cajas reales del API se muestran como detecciones de control/posibles falsos positivos, sin guardarse. El clip defectuoso reproduce cajas reales y conserva un hallazgo por track.
-- [ ] API desconectada, modelo no entrenado, anotaciones faltantes, clips sin configurar y errores de video tienen estados explicitos; la vista previa normal no muestra detecciones ficticias, y el candidato solo muestra cajas reales en modo experimental no persistente.
+- [ ] API desconectada, modelo no entrenado, anotaciones faltantes, clips sin configurar y errores de video tienen estados explicitos; el candidato solo muestra cajas reales en modo experimental y guarda unicamente por solicitud explicita.
 - [ ] Estados pertinentes y errores son comprensibles y accesibles.
 - [ ] Las vistas priorizan sus tareas; el detalle y el feedback de accion tienen movimiento breve y no esencial.
 - [ ] No hay afirmaciones de cámara real, inferencia en navegador ni acciones irreversibles.

@@ -24,7 +24,7 @@ Conectar React con FastAPI para reproducir la secuencia local y mostrar deteccio
 
 ## Responsabilidades
 1. Verificar el API contract, su URL base local y el estado de disponibilidad del servicio.
-2. Mapear `experimental_candidate_available` y `POST /simulations/preview-candidate` al contrato de aplicacion; el resultado debe conservarse como no validado y no persistido.
+2. Mapear `experimental_candidate_available` y `POST /simulations/preview-candidate` al contrato de aplicacion; identificar el resultado como experimental y persistir solo con `save_findings=true`.
 3. Mapear solicitudes, respuestas y errores al contrato de aplicacion existente.
 4. No mantener un adaptador demo como fallback; un API ausente debe dar un error visible.
 5. Probar la integracion en el entorno autorizado y pedir revalidacion a QA.
@@ -51,7 +51,7 @@ Conectar React con FastAPI para reproducir la secuencia local y mostrar deteccio
 
 ## Criterios de aceptacion
 - [ ] Cada endpoint usado está documentado y coincide con schemas.
-- [ ] La secuencia de clips, detecciones por cuadro, preview experimental no persistente, `no_findings`, `model_not_trained` y errores se manejan segun contrato.
+- [ ] La secuencia de clips, detecciones por cuadro, preview sin guardar, guardado experimental explicito, `no_findings`, `model_not_trained` y errores se manejan segun contrato.
 - [ ] No hay fallback ficticio ni hallazgos inyectados.
 - [ ] Errores y estados de conexion se mapean segun documentacion.
 - [ ] No hay secretos, endpoints inventados ni datos reales falsificados.

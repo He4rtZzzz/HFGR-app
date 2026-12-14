@@ -42,7 +42,7 @@ export const api = {
   modelStatus: () => request<ModelStatusResponse>('/model/status'),
   videos: () => request<VideosResponse>('/simulations/videos'),
   runSimulation: () => request<SimulationRunResponse>('/simulations/run', { method: 'POST' }),
-  previewCandidate: () => request<ExperimentalPreviewResponse>('/simulations/preview-candidate', { method: 'POST' }),
+  previewCandidate: (saveFindings = false) => request<ExperimentalPreviewResponse>(`/simulations/preview-candidate${saveFindings ? '?save_findings=true' : ''}`, { method: 'POST' }),
   listFindings: (params?: { review_status?: string; predicted_category?: Category | '' }) => {
     const qs = new URLSearchParams();
     if (params?.review_status) qs.set('review_status', params.review_status);
